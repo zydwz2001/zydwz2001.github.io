@@ -17,6 +17,14 @@ const baseSchema = z.object({
 
 export const clientMessageSchema = z.discriminatedUnion('type', [
   baseSchema.extend({
+    type: z.literal('CREATE_ROOM'),
+    payload: z.object({
+      playerToken: z.string().uuid(),
+      nickname: z.string().min(1).max(24),
+      avatarId: idSchema,
+    }),
+  }),
+  baseSchema.extend({
     type: z.literal('JOIN_ROOM'),
     payload: z.object({
       playerToken: z.string().uuid(),
@@ -70,7 +78,7 @@ export const hostMessageSchema = z.discriminatedUnion('type', [
 
 export type ClientMessage = z.infer<typeof clientMessageSchema>
 export type HostMessage = z.infer<typeof hostMessageSchema>
-export type ClientCommandType = Exclude<ClientMessage['type'], 'JOIN_ROOM' | 'PING'>
+export type ClientCommandType = Exclude<ClientMessage['type'], 'CREATE_ROOM' | 'JOIN_ROOM' | 'PING'>
 
 export type CommandPayload =
   | { type: 'SET_READY'; payload: { isReady: boolean } }

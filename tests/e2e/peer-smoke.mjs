@@ -28,7 +28,7 @@ try {
   await playerThree.locator('#nickname').selectOption({ label: '小李' })
   await playerThree.getByRole('button', { name: '加入房间' }).click()
 
-  await host.getByText('3 / 6 人').waitFor({ timeout: 20_000 })
+  await Promise.all(pages.map((page) => page.getByText('3 / 6 人').waitFor({ timeout: 20_000 })))
   for (const page of pages) await page.getByRole('button', { name: '准备', exact: true }).click()
   await host.getByText('全员准备完成').waitFor({ timeout: 10_000 })
   await playerTwo.getByRole('button', { name: '开始游戏' }).click()
@@ -69,7 +69,7 @@ try {
   await rejectVoters[0].getByRole('button', { name: /不合理/ }).click()
   await rejectedProposer.getByText(/待裁决短句/).waitFor()
   await rejectVoters[1].getByRole('button', { name: /语义通顺/ }).click()
-  await host.getByText('出牌失败，有玩家认为句子不通顺').waitFor({ timeout: 10_000 })
+  await rejectedProposer.getByText('出牌失败，有玩家认为句子不通顺').waitFor({ timeout: 10_000 })
 
   const handBefore = Number((await rejectedProposer.locator('.hand-head strong').innerText()).match(/\d+/)?.[0])
   await rejectedProposer.getByRole('button', { name: '抓一张牌' }).click()

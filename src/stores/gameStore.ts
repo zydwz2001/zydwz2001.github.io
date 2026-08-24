@@ -1,16 +1,13 @@
 import { create } from 'zustand'
 import { AVATARS, NICKNAMES } from '../data/gameData'
-import { createLobbyState } from '../game/rules'
-import type { PlayerState, PrivatePlayerState, PublicGameState, Tile, Vote } from '../game/types'
+import type { PrivatePlayerState, PublicGameState, Tile, Vote } from '../game/types'
 import { randomUuid } from '../utils/id'
 import {
-  ClientRoom,
-  HostRoom,
-  readHostRecovery,
+  SocketRoom,
   type ConnectionStatus,
   type RoomCallbacks,
   type RoomTransport,
-} from '../network/peerRoom'
+} from '../network/socketRoom'
 
 type Page = 'identity' | 'room' | 'game'
 type ModalName = 'rules' | 'history' | 'exit' | 'result' | null
@@ -99,22 +96,6 @@ function roomFromHash(): string | null {
   return match?.[1] ?? null
 }
 
-function hostPlayer(profile: Profile): PlayerState {
-  return {
-    playerId: randomUuid(),
-    seat: 0,
-    nicknameId: profile.nickname,
-    nickname: profile.nickname,
-    avatarId: profile.avatarId,
-    isHost: true,
-    isReady: false,
-    status: 'online',
-    hand: [],
-    successfulPlayCount: 0,
-    drawCount: 0,
-  }
-}
-
 function clearRoomLocation() {
   localStorage.removeItem(LAST_ROOM_KEY)
   history.replaceState(null, '', `${location.pathname}${location.search}`)
@@ -166,29 +147,20 @@ export const useGameStore = create<GameStore>((set, get) => {
     },
   })
 
-  async function startHost(roomId: string, profile: Profile, recovery = readHostRecovery(roomId, profile.playerToken)) {
+  async function startRoom(roomId: string, profile: Profile, mode: 'create' | 'join') {
     transport?.close()
-    const state = recovery?.state ?? createLobbyState(roomId, [hostPlayer(profile)])
-    const host = new HostRoom(state, profile, callbacks(), recovery ?? undefined)
-    transport = host
-    set({ page: 'room', game: null, privateState: null, drawnTile: null, isHost: true, connectionStatus: 'connecting', connectionMessage: '正在创建房间…' })
+    const room = new SocketRoom(roomId, profile, mode, callbacks())
+    transport = room
+    set({
+      page: 'room', game: null, privateState: null, drawnTile: null,
+      isHost: mode === 'create', connectionStatus: 'connecting',
+      connectionMessage: mode === 'create' ? '正在创建房间…' : '正在连接房间…',
+    })
     try {
-      await host.start()
+      await room.start()
     } catch {
-      transport = null
-    }
-  }
-
-  async function startClient(roomId: string, profile: Profile) {
-    transport?.close()
-    const client = new ClientRoom(roomId, profile, callbacks())
-    transport = client
-    set({ page: 'room', game: null, privateState: null, drawnTile: null, isHost: false, connectionStatus: 'connecting', connectionMessage: '正在连接房间…' })
-    try {
-      await client.start()
-    } catch {
-      client.close()
-      if (transport === client) transport = null
+      room.close()
+      if (transport === room) transport = null
       set({ page: 'identity', game: null, privateState: null, connectionStatus: 'closed' })
       localStorage.removeItem(LAST_ROOM_KEY)
     }
@@ -223,8 +195,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       if (!roomId || !/^\d{4}$/.test(roomId)) return
       const profile = get().profile
       localStorage.setItem(LAST_ROOM_KEY, roomId)
-      if (readHostRecovery(roomId, profile.playerToken)) void startHost(roomId, profile)
-      else void startClient(roomId, profile)
+      void startRoom(roomId, profile, 'join')
     },
     setAvatar: (avatarId) => set((store) => {
       const profile = { ...store.profile, avatarId }
@@ -243,7 +214,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       localStorage.setItem(LAST_ROOM_KEY, code)
       window.location.hash = `room=${code}`
       set({ roomInput: code, toast: '' })
-      void startHost(code, profile, null)
+      void startRoom(code, profile, 'create')
     },
     joinRoom: () => {
       const { roomInput, profile } = get()
@@ -253,7 +224,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       }
       localStorage.setItem(LAST_ROOM_KEY, roomInput)
       window.location.hash = `room=${roomInput}`
-      void startClient(roomInput, profile)
+      void startRoom(roomInput, profile, 'join')
     },
     leaveWaitingRoom: () => {
       const leavingTransport = transport

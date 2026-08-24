@@ -3,7 +3,9 @@
 > 对应需求文档：`Text_Mahjong_PRD.pdf` v1.0.0  
 > 文档版本：v1.0.0  
 > 目标平台：现代桌面端与移动端浏览器、腾讯云 CloudBase 静态网站托管  
-> 核心模式：3～6 人、房主权威、PeerJS/WebRTC 星型联机
+> 核心模式：3～6 人、服务端权威、Socket.IO 实时联机
+
+> 2026-08-24 实施变更：生产联网架构已由本文初稿中的 PeerJS/WebRTC 房主权威模式，调整为“GitHub Pages 静态前端 + 腾讯云 CloudBase Run Node.js/Express/Socket.IO 权威后端”。房间、牌库和完整状态仅保存在服务端，客户端只发送操作命令并接收公开状态与自己的私有手牌。下文涉及 PeerJS、STUN、TURN、房主本地快照的内容均作为早期方案记录，不再代表当前实现；当前实现和部署方式以 `README.md`、`backend/server.ts`、`src/network/socketRoom.ts` 为准。
 
 ## 1. 方案概述
 
