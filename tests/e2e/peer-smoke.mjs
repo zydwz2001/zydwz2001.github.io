@@ -1,6 +1,7 @@
 import { chromium } from '@playwright/test'
 
 const baseUrl = process.env.TEST_BASE_URL || 'http://127.0.0.1:5173/'
+const clientBaseUrl = process.env.TEST_CLIENT_BASE_URL || baseUrl
 const executablePath = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 const browser = await chromium.launch({ headless: true, executablePath })
 const contexts = await Promise.all([0, 1, 2].map(() => browser.newContext()))
@@ -19,11 +20,11 @@ try {
   const roomCode = new URL(host.url()).hash.match(/room=(\d{4})/)?.[1]
   if (!roomCode) throw new Error('创建房间后没有生成房间号')
 
-  await playerTwo.goto(`${baseUrl}#room=${roomCode}`)
+  await playerTwo.goto(`${clientBaseUrl}#room=${roomCode}`)
   await playerTwo.locator('#nickname').selectOption({ label: '小刘' })
   await playerTwo.getByRole('button', { name: '加入房间' }).click()
 
-  await playerThree.goto(`${baseUrl}#room=${roomCode}`)
+  await playerThree.goto(`${clientBaseUrl}#room=${roomCode}`)
   await playerThree.locator('#nickname').selectOption({ label: '小李' })
   await playerThree.getByRole('button', { name: '加入房间' }).click()
 

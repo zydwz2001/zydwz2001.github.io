@@ -2,6 +2,12 @@
 
 基于 `Text_Mahjong_PRD.md` 与交互原型开发的响应式 Web 文字麻将。
 
+## 在线地址
+
+- GitHub Pages（主要入口）：<https://zydwz2001.github.io/>
+- 腾讯云 CloudBase（部署镜像）：<https://hjyisaipm-d3gg9h2ygb51dc621-1460353596.tcloudbaseapp.com/>
+- GitHub 仓库：<https://github.com/zydwz2001/zydwz2001.github.io>
+
 ## 当前进度
 
 - 已建立 Vite + React + TypeScript 工程。
