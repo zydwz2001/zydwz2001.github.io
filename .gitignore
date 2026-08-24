@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.env.local
+.env.*.local
+mobile-waiting-*.png
+mobile-game-layout.png
+mobile-history-layout.png
+favicon-check.png
